@@ -73,92 +73,135 @@ function renderSection(type, c) {
 
 /* ---- section renderers ---- */
 
+/* hero — full-width band with optional background colour, display-lg
+   heading, body-lg subheading, and an editorial .link CTA. */
 function heroSection(c) {
-  const bg = /^#[0-9a-fA-F]{3,6}$/.test(c.bg || "") ? c.bg : "#FBF5EE";
+  const bg = /^#[0-9a-fA-F]{3,6}$/.test(c.bg || "") ? c.bg : "var(--cream-deep)";
   const el = document.createElement("section");
-  el.className = "sec ps-sec-hero";
+  el.className = "sec";
   el.style.background = bg;
   el.innerHTML =
     '<div class="wrap">' +
-      (c.heading ? '<h2 class="display-lg" style="max-width:18ch">' + esc(c.heading) + "</h2>" : "") +
-      (c.subheading ? '<p class="body-lg" style="margin-top:16px;max-width:54ch">' + esc(c.subheading) + "</p>" : "") +
+      (c.label    ? '<span class="label">' + esc(c.label) + '</span>' : '') +
+      (c.heading  ? '<h2 class="display-lg" style="margin-top:20px;max-width:18ch">' + esc(c.heading) + '</h2>' : '') +
+      (c.subheading ? '<p class="body-lg" style="margin-top:24px;max-width:52ch">' + esc(c.subheading) + '</p>' : '') +
       (c.btn_text && c.btn_link
-        ? '<a href="' + esc(c.btn_link) + '" class="btn" style="margin-top:28px;display:inline-block">' + esc(c.btn_text) + "</a>"
-        : "") +
-    "</div>";
+        ? '<a href="' + esc(c.btn_link) + '" class="link" style="margin-top:32px">' +
+            esc(c.btn_text) + ' <span class="arrow">&rarr;</span></a>'
+        : '') +
+    '</div>';
   return el;
 }
 
+/* text — centred or left-aligned text block with optional label and
+   editorial CTA. Uses display-md so it reads clearly without competing
+   with the page title above. */
 function textSection(c) {
   const el = document.createElement("section");
   el.className = "sec";
   el.innerHTML =
     '<div class="wrap">' +
-      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
-      (c.body ? '<p class="body-lg" style="margin-top:16px;max-width:65ch">' + esc(c.body) + "</p>" : "") +
-    "</div>";
+      (c.label   ? '<span class="label">' + esc(c.label) + '</span>' : '') +
+      (c.heading ? '<h2 class="display-md" style="margin-top:' + (c.label ? '18px' : '0') + ';max-width:22ch">' + esc(c.heading) + '</h2>' : '') +
+      (c.body    ? '<p class="body-lg" style="margin-top:20px;max-width:60ch">' + esc(c.body) + '</p>' : '') +
+      (c.btn_text && c.btn_link
+        ? '<a href="' + esc(c.btn_link) + '" class="link" style="margin-top:28px">' +
+            esc(c.btn_text) + ' <span class="arrow">&rarr;</span></a>'
+        : '') +
+    '</div>';
   return el;
 }
 
+/* image_text — uses the site's .pair / .pair.rev + .col-type grid so
+   it gets the same asymmetric split, mobile stacking, and aspect-ratio
+   treatment as every other image+text section across the site. */
 function imageTextSection(c) {
-  const imgRight = c.img_side !== "left";
+  /* img_side "left" → .pair (img first, left); anything else → .pair.rev
+     (img gets order:2 at 1000px+ so it moves to the right). */
+  const imgLeft = c.img_side === "left";
   const el = document.createElement("section");
   el.className = "sec";
   el.innerHTML =
-    '<div class="wrap ps-img-text" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;flex-direction:' +
-      (imgRight ? "row" : "row-reverse") + '">' +
-      '<div style="flex:1;min-width:240px">' +
-        (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
-        (c.body ? '<p class="body-lg" style="margin-top:16px">' + esc(c.body) + "</p>" : "") +
-      "</div>" +
-      (c.img_url
-        ? '<img src="' + esc(c.img_url) + '" alt="" style="flex:1;min-width:240px;max-width:480px;border-radius:8px;object-fit:cover;height:300px">'
-        : "") +
-    "</div>";
+    '<div class="wrap">' +
+      '<div class="pair' + (imgLeft ? '' : ' rev') + '">' +
+        (c.img_url
+          ? '<img src="' + esc(c.img_url) + '" alt="' + esc(c.img_alt || '') + '" loading="lazy">'
+          : '<div style="background:var(--cream-deep);aspect-ratio:4/5;display:flex;align-items:center;justify-content:center"><span class="label">No image set</span></div>') +
+        '<div class="col-type">' +
+          (c.label   ? '<span class="label">' + esc(c.label) + '</span>' : '') +
+          (c.heading ? '<h2 class="display-md" style="margin-top:' + (c.label ? '20px' : '0') + '">' + esc(c.heading) + '</h2>' : '') +
+          (c.body    ? '<p class="body-lg" style="margin-top:24px">' + esc(c.body) + '</p>' : '') +
+          (c.btn_text && c.btn_link
+            ? '<a href="' + esc(c.btn_link) + '" class="link" style="margin-top:32px">' +
+                esc(c.btn_text) + ' <span class="arrow">&rarr;</span></a>'
+            : '') +
+        '</div>' +
+      '</div>' +
+    '</div>';
   return el;
 }
 
+/* product_grid — heading and optional intro; full grid is a future
+   iteration (requires Square/product data join). CTA links to shop. */
 function productGridSection(c) {
   const el = document.createElement("section");
   el.className = "sec";
   el.innerHTML =
     '<div class="wrap">' +
-      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
-      (c.subheading ? '<p class="body-lg" style="margin-top:16px">' + esc(c.subheading) + "</p>" : "") +
-    "</div>";
+      (c.label      ? '<span class="label">' + esc(c.label) + '</span>' : '') +
+      (c.heading    ? '<h2 class="display-md" style="margin-top:' + (c.label ? '18px' : '0') + ';max-width:22ch">' + esc(c.heading) + '</h2>' : '') +
+      (c.subheading ? '<p class="body-lg" style="margin-top:16px;max-width:52ch">' + esc(c.subheading) + '</p>' : '') +
+      (c.btn_text && c.btn_link
+        ? '<div style="margin-top:32px"><a href="' + esc(c.btn_link) + '" class="link">' +
+            esc(c.btn_text) + ' <span class="arrow">&rarr;</span></a></div>'
+        : '') +
+    '</div>';
   return el;
 }
 
+/* contact — sage band, narrow centred layout, light .link CTA.
+   Matches the "Already ordered?" call-to-action section pattern. */
 function contactSection(c) {
   const el = document.createElement("section");
-  el.className = "sec";
+  el.className = "sec band-sage";
   el.innerHTML =
-    '<div class="wrap">' +
-      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
-      (c.subheading ? '<p class="body-lg" style="margin-top:16px">' + esc(c.subheading) + "</p>" : "") +
-    "</div>";
+    '<div class="wrap-narrow" style="text-align:center">' +
+      (c.label   ? '<span class="label">' + esc(c.label) + '</span>' : '') +
+      (c.heading ? '<h2 class="display-md" style="margin-top:' + (c.label ? '18px' : '0') + '">' + esc(c.heading) + '</h2>' : '') +
+      (c.subheading ? '<p class="body-lg" style="margin-top:20px;margin-inline:auto">' + esc(c.subheading) + '</p>' : '') +
+      (c.btn_text && c.btn_link
+        ? '<div style="display:flex;justify-content:center;margin-top:32px">' +
+            '<a href="' + esc(c.btn_link) + '" class="link light">' +
+              esc(c.btn_text) + ' <span class="arrow">&rarr;</span></a>' +
+          '</div>'
+        : '') +
+    '</div>';
   return el;
 }
 
+/* testimonials — cream band, flat bordered cards (border:1px solid
+   var(--line); border-radius:2px) matching the site's card pattern.
+   Cite styled as a .label (small-caps, muted). */
 function testimonialsSection(c) {
   const items = Array.isArray(c.items) ? c.items : [];
   let cards = "";
   items.forEach(it => {
     cards +=
-      '<div style="background:#fff;border-radius:10px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.08)">' +
-        (it.quote ? '<p class="body-lg" style="margin:0 0 12px">&ldquo;' + esc(it.quote) + "&rdquo;</p>" : "") +
-        (it.name ? '<cite style="font-style:normal;opacity:.65">— ' + esc(it.name) + "</cite>" : "") +
-      "</div>";
+      '<div style="background:#fff;border:1px solid var(--line);border-radius:2px;padding:24px">' +
+        (it.quote ? '<p class="body-lg" style="margin:0 0 16px">&ldquo;' + esc(it.quote) + '&rdquo;</p>' : '') +
+        (it.name  ? '<cite style="font-style:normal;font-size:11px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)">— ' + esc(it.name) + '</cite>' : '') +
+      '</div>';
   });
   const el = document.createElement("section");
-  el.className = "sec";
+  el.className = "sec band-cream";
   el.innerHTML =
     '<div class="wrap">' +
-      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
+      (c.label   ? '<span class="label">' + esc(c.label) + '</span>' : '') +
+      (c.heading ? '<h2 class="display-md" style="margin-top:' + (c.label ? '18px' : '0') + ';max-width:22ch">' + esc(c.heading) + '</h2>' : '') +
       (cards
-        ? '<div style="margin-top:32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px">' +
-            cards + "</div>"
-        : "") +
-    "</div>";
+        ? '<div style="margin-top:36px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px">' +
+            cards + '</div>'
+        : '') +
+    '</div>';
   return el;
 }
