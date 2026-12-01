@@ -1,39 +1,164 @@
-/* ================================================================
-   page-sections.js  v1.0.0 — Renders page_sections on public pages
-   Loaded by page-shell.html   Error codes: PSP-32x
-   ================================================================ */
-(function () {
-  'use strict';
-  var slug = document.body.getAttribute('data-page');
+/* ============================================================
+   page-sections.js — fetches and renders page_sections rows
+   for pages made in the admin page builder (/p/<slug>).
+   Runs after page-shell.js; reads slug from body[data-page].
+   SB_URL and SB_KEY are defined in config.js (loaded first).
+   Error codes: PSP-33x
+   ============================================================ */
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const slug = document.body.getAttribute("data-page");
   if (!slug) return;
-  var SB  = 'https://coiwwbroycaznkmhevde.supabase.co/rest/v1';
-  var SK  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNvaXd3YnJveWNhem5rbWhldmRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5NzIwMjksImV4cCI6MjA5OTU0ODAyOX0.r-k8RjKqouqjekvEXSMKzJykKbtgpGLMZQXcXhAmRW8';
-  var SH  = { apikey: SK, Authorization: 'Bearer ' + SK };
-  async function run() {
-    var wrap = document.getElementById('pg-sections');
-    if (!wrap) return;
-    try {
-      var pr  = await fetch(SB + '/pages?slug=eq.' + encodeURIComponent(slug) + '&status=eq.live&select=id,title&limit=1', { headers: SH });
-      var pgs = await pr.json();
-      if (!pgs.length) { wrap.innerHTML = '<section class="sec"><div class="wrap"><p>Page not found</p></div></section>'; return; }
-      document.title = pgs[0].title + ' — Peach State, Hartlepool';
-      var sr   = await fetch(SB + '/page_sections?page_id=eq.' + pgs[0].id + '&order=position.asc', { headers: SH });
-      var secs = await sr.json();
-      wrap.innerHTML = secs.map(renderSec).join('');
-    } catch (e) { console.error('PSP-320', e); }
+
+  /* Sections are injected after the title <section class="sec"> */
+  const titleSection = document.querySelector("section.sec");
+  if (!titleSection) return;
+
+  let sections = [];
+  try {
+    /* Resolve slug → page id using the public anon key (read-only). */
+    const pageRes = await fetch(
+      SB_URL + "/rest/v1/pages?slug=eq." + encodeURIComponent(slug) + "&select=id&limit=1",
+      { headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY } }
+    );
+    if (!pageRes.ok) { console.error("PSP-330", pageRes.status); return; }
+    const pages = await pageRes.json();
+    if (!pages.length) return;
+    const pageId = pages[0].id;
+
+    /* Fetch sections ordered by position. */
+    const sectRes = await fetch(
+      SB_URL + "/rest/v1/page_sections?page_id=eq." + encodeURIComponent(pageId) +
+        "&order=position.asc&select=type,content",
+      { headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY } }
+    );
+    if (!sectRes.ok) { console.error("PSP-331", sectRes.status); return; }
+    sections = await sectRes.json();
+  } catch (e) {
+    console.error("PSP-332", e.message);
+    return;
   }
-  function e(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  function renderSec(s) {
-    var c = s.content || {};
-    switch (s.type) {
-      case 'hero': return '<section class="sec" style="background:' + e(c.bg || '#FBF5EE') + '"><div class="wrap">' + (c.heading ? '<h1 class="display-lg" style="max-width:16ch">' + e(c.heading) + '</h1>' : '') + (c.subheading ? '<p class="body-lg" style="margin-top:20px">' + e(c.subheading) + '</p>' : '') + (c.btn_text && c.btn_link ? '<a href="' + e(c.btn_link) + '" class="btn-solid" style="margin-top:28px;display:inline-block">' + e(c.btn_text) + '</a>' : '') + '</div></section>';
-      case 'text': return '<section class="sec"><div class="wrap">' + (c.heading ? '<h2 class="display-sm">' + e(c.heading) + '</h2>' : '') + (c.body ? '<p class="body-lg" style="margin-top:16px;white-space:pre-line">' + e(c.body) + '</p>' : '') + '</div></section>';
-      case 'image_text': { var rev = c.img_side === 'right' ? 'row-reverse' : 'row'; return '<section class="sec"><div class="wrap"><div style="display:flex;gap:40px;flex-wrap:wrap;align-items:center;flex-direction:' + rev + '">' + (c.img_url ? '<img src="' + e(c.img_url) + '" alt="' + e(c.heading) + '" loading="lazy" style="width:min(100%,420px);border-radius:4px;object-fit:cover">' : '') + '<div style="flex:1;min-width:260px">' + (c.heading ? '<h2 class="display-sm">' + e(c.heading) + '</h2>' : '') + (c.body ? '<p class="body-lg" style="margin-top:14px;white-space:pre-line">' + e(c.body) + '</p>' : '') + '</div></div></div></section>'; }
-      case 'product_grid': return '<section class="sec"><div class="wrap">' + (c.heading ? '<h2 class="display-sm">' + e(c.heading) + '</h2>' : '') + (c.subheading ? '<p class="body-lg" style="margin-top:14px">' + e(c.subheading) + '</p>' : '') + '<a href="/shop.html" class="btn-solid" style="margin-top:24px;display:inline-block">Browse products</a></div></section>';
-      case 'contact': return '<section class="sec" id="contact"><div class="wrap">' + (c.heading ? '<h2 class="display-sm">' + e(c.heading) + '</h2>' : '') + (c.subheading ? '<p class="body-lg" style="margin-top:14px">' + e(c.subheading) + '</p>' : '') + '<div data-contact-form style="margin-top:28px"></div></div></section>';
-      case 'testimonials': { var items = Array.isArray(c.items) ? c.items : []; return '<section class="sec"><div class="wrap">' + (c.heading ? '<h2 class="display-sm" style="margin-bottom:24px">' + e(c.heading) + '</h2>' : '') + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px">' + items.map(function(i){ return '<div style="background:#fff;padding:20px;border-radius:4px;border:1px solid var(--line)"><p style="font-style:italic;margin:0 0 12px">"' + e(i.quote) + '"</p><span style="font-weight:600;font-size:14px">' + e(i.name) + '</span></div>'; }).join('') + '</div></div></section>'; }
-      default: return '';
-    }
+
+  if (!sections.length) return;
+
+  /* Insert each section after the title block, in order. */
+  let ref = titleSection;
+  sections.forEach(s => {
+    const el = renderSection(s.type, s.content || {});
+    if (!el) return;
+    ref.insertAdjacentElement("afterend", el);
+    ref = el;
+  });
+});
+
+/* ---- helpers ---- */
+
+function esc(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function renderSection(type, c) {
+  switch (type) {
+    case "hero":         return heroSection(c);
+    case "text":         return textSection(c);
+    case "image_text":   return imageTextSection(c);
+    case "product_grid": return productGridSection(c);
+    case "contact":      return contactSection(c);
+    case "testimonials": return testimonialsSection(c);
+    default:             return null;
   }
-  run();
-})();
+}
+
+/* ---- section renderers ---- */
+
+function heroSection(c) {
+  const bg = /^#[0-9a-fA-F]{3,6}$/.test(c.bg || "") ? c.bg : "#FBF5EE";
+  const el = document.createElement("section");
+  el.className = "sec ps-sec-hero";
+  el.style.background = bg;
+  el.innerHTML =
+    '<div class="wrap">' +
+      (c.heading ? '<h2 class="display-lg" style="max-width:18ch">' + esc(c.heading) + "</h2>" : "") +
+      (c.subheading ? '<p class="body-lg" style="margin-top:16px;max-width:54ch">' + esc(c.subheading) + "</p>" : "") +
+      (c.btn_text && c.btn_link
+        ? '<a href="' + esc(c.btn_link) + '" class="btn" style="margin-top:28px;display:inline-block">' + esc(c.btn_text) + "</a>"
+        : "") +
+    "</div>";
+  return el;
+}
+
+function textSection(c) {
+  const el = document.createElement("section");
+  el.className = "sec";
+  el.innerHTML =
+    '<div class="wrap">' +
+      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
+      (c.body ? '<p class="body-lg" style="margin-top:16px;max-width:65ch">' + esc(c.body) + "</p>" : "") +
+    "</div>";
+  return el;
+}
+
+function imageTextSection(c) {
+  const imgRight = c.img_side !== "left";
+  const el = document.createElement("section");
+  el.className = "sec";
+  el.innerHTML =
+    '<div class="wrap ps-img-text" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;flex-direction:' +
+      (imgRight ? "row" : "row-reverse") + '">' +
+      '<div style="flex:1;min-width:240px">' +
+        (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
+        (c.body ? '<p class="body-lg" style="margin-top:16px">' + esc(c.body) + "</p>" : "") +
+      "</div>" +
+      (c.img_url
+        ? '<img src="' + esc(c.img_url) + '" alt="" style="flex:1;min-width:240px;max-width:480px;border-radius:8px;object-fit:cover;height:300px">'
+        : "") +
+    "</div>";
+  return el;
+}
+
+function productGridSection(c) {
+  const el = document.createElement("section");
+  el.className = "sec";
+  el.innerHTML =
+    '<div class="wrap">' +
+      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
+      (c.subheading ? '<p class="body-lg" style="margin-top:16px">' + esc(c.subheading) + "</p>" : "") +
+    "</div>";
+  return el;
+}
+
+function contactSection(c) {
+  const el = document.createElement("section");
+  el.className = "sec";
+  el.innerHTML =
+    '<div class="wrap">' +
+      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
+      (c.subheading ? '<p class="body-lg" style="margin-top:16px">' + esc(c.subheading) + "</p>" : "") +
+    "</div>";
+  return el;
+}
+
+function testimonialsSection(c) {
+  const items = Array.isArray(c.items) ? c.items : [];
+  let cards = "";
+  items.forEach(it => {
+    cards +=
+      '<div style="background:#fff;border-radius:10px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.08)">' +
+        (it.quote ? '<p class="body-lg" style="margin:0 0 12px">&ldquo;' + esc(it.quote) + "&rdquo;</p>" : "") +
+        (it.name ? '<cite style="font-style:normal;opacity:.65">— ' + esc(it.name) + "</cite>" : "") +
+      "</div>";
+  });
+  const el = document.createElement("section");
+  el.className = "sec";
+  el.innerHTML =
+    '<div class="wrap">' +
+      (c.heading ? '<h2 class="display-md">' + esc(c.heading) + "</h2>" : "") +
+      (cards
+        ? '<div style="margin-top:32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px">' +
+            cards + "</div>"
+        : "") +
+    "</div>";
+  return el;
+}
