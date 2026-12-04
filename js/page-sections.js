@@ -59,6 +59,19 @@ function esc(s) {
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/* Returns the CSS class suffix for content.size (compact / normal / spacious). */
+function sizeClass(c) {
+  if ((c.size || "") === "compact")  return " sec-sm";
+  if ((c.size || "") === "spacious") return " sec-lg";
+  return "";
+}
+
+/* Returns the band CSS class from content.band, with an optional per-type default. */
+function bandClass(c, def) {
+  var b = (c.band !== undefined && c.band !== null) ? c.band : (def || "");
+  return b ? " " + b : "";
+}
+
 function renderSection(type, c) {
   switch (type) {
     case "hero":         return heroSection(c);
@@ -73,13 +86,16 @@ function renderSection(type, c) {
 
 /* ---- section renderers ---- */
 
-/* hero — full-width band with optional background colour, display-lg
-   heading, body-lg subheading, and an editorial .link CTA. */
+/* hero — optional background colour (inline) or band class, display-lg heading,
+   body-lg subheading, and an editorial .link CTA. */
 function heroSection(c) {
-  const bg = /^#[0-9a-fA-F]{3,6}$/.test(c.bg || "") ? c.bg : "var(--cream-deep)";
   const el = document.createElement("section");
-  el.className = "sec";
-  el.style.background = bg;
+  el.className = "sec" + sizeClass(c) + bandClass(c);
+  /* Only apply inline bg when no band class is selected */
+  if (!c.band) {
+    const bg = /^#[0-9a-fA-F]{3,6}$/.test(c.bg || "") ? c.bg : "var(--cream-deep)";
+    el.style.background = bg;
+  }
   el.innerHTML =
     '<div class="wrap">' +
       (c.label    ? '<span class="label">' + esc(c.label) + '</span>' : '') +
@@ -98,7 +114,7 @@ function heroSection(c) {
    with the page title above. */
 function textSection(c) {
   const el = document.createElement("section");
-  el.className = "sec";
+  el.className = "sec" + sizeClass(c) + bandClass(c);
   el.innerHTML =
     '<div class="wrap">' +
       (c.label   ? '<span class="label">' + esc(c.label) + '</span>' : '') +
@@ -116,11 +132,9 @@ function textSection(c) {
    it gets the same asymmetric split, mobile stacking, and aspect-ratio
    treatment as every other image+text section across the site. */
 function imageTextSection(c) {
-  /* img_side "left" → .pair (img first, left); anything else → .pair.rev
-     (img gets order:2 at 1000px+ so it moves to the right). */
   const imgLeft = c.img_side === "left";
   const el = document.createElement("section");
-  el.className = "sec";
+  el.className = "sec" + sizeClass(c) + bandClass(c);
   el.innerHTML =
     '<div class="wrap">' +
       '<div class="pair' + (imgLeft ? '' : ' rev') + '">' +
@@ -145,7 +159,7 @@ function imageTextSection(c) {
    iteration (requires Square/product data join). CTA links to shop. */
 function productGridSection(c) {
   const el = document.createElement("section");
-  el.className = "sec";
+  el.className = "sec" + sizeClass(c) + bandClass(c);
   el.innerHTML =
     '<div class="wrap">' +
       (c.label      ? '<span class="label">' + esc(c.label) + '</span>' : '') +
@@ -159,11 +173,11 @@ function productGridSection(c) {
   return el;
 }
 
-/* contact — sage band, narrow centred layout, light .link CTA.
-   Matches the "Already ordered?" call-to-action section pattern. */
+/* contact — sage band by default (overridable via content.band), narrow
+   centred layout, light .link CTA. */
 function contactSection(c) {
   const el = document.createElement("section");
-  el.className = "sec band-sage";
+  el.className = "sec" + sizeClass(c) + bandClass(c, "band-sage");
   el.innerHTML =
     '<div class="wrap-narrow" style="text-align:center">' +
       (c.label   ? '<span class="label">' + esc(c.label) + '</span>' : '') +
@@ -179,9 +193,8 @@ function contactSection(c) {
   return el;
 }
 
-/* testimonials — cream band, flat bordered cards (border:1px solid
-   var(--line); border-radius:2px) matching the site's card pattern.
-   Cite styled as a .label (small-caps, muted). */
+/* testimonials — cream band by default (overridable via content.band),
+   flat bordered cards matching the site card pattern. */
 function testimonialsSection(c) {
   const items = Array.isArray(c.items) ? c.items : [];
   let cards = "";
@@ -193,7 +206,7 @@ function testimonialsSection(c) {
       '</div>';
   });
   const el = document.createElement("section");
-  el.className = "sec band-cream";
+  el.className = "sec" + sizeClass(c) + bandClass(c, "band-cream");
   el.innerHTML =
     '<div class="wrap">' +
       (c.label   ? '<span class="label">' + esc(c.label) + '</span>' : '') +
