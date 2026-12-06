@@ -16,6 +16,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=0.9.0">
 <link rel="stylesheet" href="css/inline-edit.css?v=0.9.0">
+<style>
+/* Page builder section size variants */
+.sec-sm { padding-top: 32px !important; padding-bottom: 32px !important; }
+.sec-lg { padding-top: 96px !important; padding-bottom: 96px !important; }
+/* Band variant not in main stylesheet */
+.band-warm { background: #F5EBE0; }
+/* Preview mode: hide site chrome so the iframe shows content only */
+html[data-preview] .site-header,
+html[data-preview] .site-footer,
+html[data-preview] .mobilebar { display: none !important; }
+</style>
 <title>Peach State, Hartlepool</title>
 <meta name="description" content="">
 <link rel="canonical" href="https://peachstate.co.uk/">
@@ -33,6 +44,8 @@
 <link rel="stylesheet" href="css/nav-dropdown-theme.css?v=0.1.0">
 </head>
 <body data-page="">
+<!-- Mark preview mode before any other scripts run -->
+<script>if(location.search.indexOf('preview=1')!==-1)document.documentElement.dataset.preview='1';</script>
 <header class="site-header" id="site-header"></header>
 
 <section class="sec">
@@ -55,6 +68,19 @@
 <script src="js/partials.js?v=0.9.7"></script>
 <script src="js/inline-edit.js?v=0.9.3"></script>
 <script src="js/page-shell.js?v=0.9.5"></script>
-<script src="js/page-sections.js?v=1.0.0"></script>
+<script src="js/page-sections.js?v=1.1.0"></script>
+<script>
+/* Receive admin PIN from page-builder preview parent — enables inline editing in the iframe.
+   sessionStorage is not shared across iframes, so the parent posts the PIN via postMessage
+   after the iframe loads; we store it and initialise the editor if not already done. */
+window.addEventListener('message', function(e) {
+  if (e.origin !== location.origin) return;
+  if (!e.data || e.data.type !== 'ps-admin-pin' || !e.data.pin) return;
+  try { sessionStorage.setItem('ps_admin_pin', e.data.pin); } catch(err) {}
+  if (!document.querySelector('.ps-edit-toggle') && typeof psInitInlineEditor === 'function') {
+    psInitInlineEditor(document.body.dataset.page || '');
+  }
+});
+</script>
 </body>
 </html>
