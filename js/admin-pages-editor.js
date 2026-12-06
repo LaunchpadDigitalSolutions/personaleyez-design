@@ -18,7 +18,7 @@ function pgEditorHtml() {
     ? pgSecs.map(function(s, i) {
         return (
           '<div class="pg-sec-row' + (pgSelectedIdx === i ? ' active' : '') + '" draggable="true" data-idx="' + i + '" onclick="pgSelectRow(event,' + i + ')">' +
-            '<span class="pg-drag-handle" title="Drag to reorder">⠿</span>' +
+            '<span class="pg-drag-handle" title="Drag to reorder">⠇</span>' +
             '<div class="pg-sec-info">' +
               '<span class="pg-sec-type">' + hx((PG_TYPES[s.type] || {}).label || s.type) + '</span>' +
             '</div>' +
@@ -43,8 +43,7 @@ function pgEditorHtml() {
           '<span class="pg-bb-label">Padding</span>' +
           '<div class="pg-size-opts">' +
             ['compact','normal','spacious'].map(function(sz) {
-              return '<button class="pg-size-opt' + (curSize === sz ? ' active' : '') + '" onclick="pgSetSize(\'' + sz + '\')">'
-                + sz.charAt(0).toUpperCase() + sz.slice(1) + '</button>';
+              return '<button class="pg-size-opt' + (curSize === sz ? ' active' : '') + '" onclick="pgSetSize(\'' + sz + '\')">';
             }).join('') +
           '</div>' +
         '</div>' +
@@ -94,7 +93,7 @@ function pgEditorHtml() {
           '</div>' +
         '</div>' +
         '<div class="pg-preview-wrap" id="pg-preview-wrap">' +
-          '<iframe id="pg-preview" src="/p/' + hx(slug) + '?preview=1" title="Page preview"></iframe>' +
+          '<iframe id="pg-preview" src="/p/' + hx(slug) + '?preview=1" title="Page preview" onload="pgSendPinToPreview()"></iframe>' +
         '</div>' +
       '</div>' +
     '</div>'
@@ -265,6 +264,19 @@ function pgRefreshPreview() {
   try { iframe.contentWindow.location.reload(); } catch(e) {}
 }
 
+/* Send the admin PIN into the preview iframe via postMessage.
+   sessionStorage is per browsing context — iframes get their own,
+   so the PIN stored when Jo unlocked the admin is not visible inside
+   the iframe. This bridges the gap so psInitInlineEditor() can run. */
+function pgSendPinToPreview() {
+  var iframe = document.getElementById('pg-preview');
+  if (!iframe) return;
+  var pin = '';
+  try { pin = sessionStorage.getItem('ps_admin_pin') || ''; } catch(e) {}
+  if (!pin) return;
+  try { iframe.contentWindow.postMessage({ type: 'ps-admin-pin', pin: pin }, location.origin); } catch(e) {}
+}
+
 function pgSetViewport(mode) {
   var wrap = document.getElementById('pg-preview-wrap');
   var dBtn = document.getElementById('pg-vt-desk');
@@ -298,8 +310,7 @@ function pgSelectRow(e, idx) {
       '<span class="pg-bb-label">Padding</span>' +
       '<div class="pg-size-opts">' +
         ['compact','normal','spacious'].map(function(sz) {
-          return '<button class="pg-size-opt' + (curSize === sz ? ' active' : '') + '" onclick="pgSetSize(\'' + sz + '\')">'
-            + sz.charAt(0).toUpperCase() + sz.slice(1) + '</button>';
+          return '<button class="pg-size-opt' + (curSize === sz ? ' active' : '') + '" onclick="pgSetSize(\'' + sz + '\')">';
         }).join('') +
       '</div>' +
     '</div>' +
